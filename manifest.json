@@ -1,0 +1,37 @@
+{
+  "name": "Landscaping Task Manager",
+  "short_name": "Landscaping",
+  "description": "Professional Landscaping Task Management System",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#e8f5e8",
+  "theme_color": "#1b5e20",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Team Login",
+      "short_name": "Team",
+      "description": "Login as team member",
+      "url": "./team.html"
+    },
+    {
+      "name": "Admin Login",
+      "short_name": "Admin",
+      "description": "Login as administrator",
+      "url": "./admin.html"
+    }
+  ]
+}

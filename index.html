@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landscaping Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#1b5e20">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+<!-- Add to head section -->
+<script src="config.js"></script>
+<script src="sync-manager.js"></script>
+</head>
+<body class="welcome">
+    <div class="container">
+        <div class="card">
+            <h1><i class="fas fa-leaf"></i>Landscaping Task management</h1>
+            <p class="subtitle">Professional Task Management System</p>
+            
+            <!-- Sync Status -->
+            <div class="sync-status">
+                <span id="syncStatusText">
+                    <i class="fas fa-sync"></i> Initializing...
+                </span>
+            </div>
+                       
+            <div class="buttons">
+                <a href="team.html" class="btn team">
+                    <i class="fas fa-users"></i> Team Login
+                </a>
+                <a href="admin.html" class="btn admin">
+                    <i class="fas fa-user-shield"></i> Admin Login
+                </a>
+            </div>
+            
+            <div class="info-box">
+                <h3><i class="fas fa-info-circle"></i> System Features</h3>
+                <ul>
+                    <li>✓ Real-time task updates</li>
+                    <li>✓ Photo uploads with preview</li>
+                    <li>✓ Admin approval workflow</li>
+                    <li>✓ Mobile responsive design</li>
+                    <li>✓ Offline support</li>
+                    <li>✓ Role-based permissions</li>
+                    <li>✓ Instant synchronization</li>
+                    <li>✓ Task assignment and tracking</li>
+                </ul>
+            </div>
+            
+            <div class="warning-box">
+                <h4><i class="fas fa-shield-alt"></i> Important</h4>
+                <p>
+                    <strong>Team Members:</strong> Login with your email and password<br>
+                    <strong>Admins:</strong> Use admin login page for advanced controls<br>
+                    <strong>Real-time:</strong> All changes sync instantly
+                </p>
+            </div>
+            
+            <div class="connection-box">
+                <i class="fas fa-sync-alt"></i> <strong>Live Sync Status:</strong> 
+                <span id="connectionStatus">Checking connection...</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Script -->
+    <script src="script.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Welcome page loaded');
+            updateSyncStatus();
+            checkConnectionStatus();
+            
+            setInterval(updateSyncStatus, 5000);
+            setInterval(checkConnectionStatus, 10000);
+        });
+        
+        function checkConnectionStatus() {
+            const connectionElement = document.getElementById('connectionStatus');
+            if (!connectionElement) return;
+            
+            if (navigator.onLine) {
+                connectionElement.innerHTML = '<span style="color: #4caf50;">Connected ✓</span>';
+                connectionElement.title = "Connected to internet";
+            } else {
+                connectionElement.innerHTML = '<span style="color: #c62828;">Offline ⚠</span>';
+                connectionElement.title = "No internet connection";
+            }
+        }
+        
+        // Make sure showNotification is available
+        if (!window.showNotification) {
+            window.showNotification = function(message, type) {
+                console.log(`${type}: ${message}`);
+            };
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin • Landscaping</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<!-- Add before closing body tag -->
+<script src="config.js"></script>
+<script src="sync-manager.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Login Form -->
+        <div id="loginForm" class="card">
+            <h2><i class="fas fa-user-shield"></i> Admin Login</h2>
+            <p class="subtitle">Administrator access only</p>
+            
+            <div class="form-group">
+                <label>Admin Email</label>
+                <input type="email" id="adminEmail" placeholder="Enter your email" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Password</label>
+                <div style="position: relative;">
+                    <input type="password" id="adminPassword" placeholder="Enter your password" required>
+                    <button type="button" onclick="togglePassword('adminPassword')" 
+                            style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); 
+                                   background: none; border: none; color: #666; cursor: pointer;">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <button onclick="handleAdminLogin()" class="btn login">
+                <i class="fas fa-sign-in-alt"></i> LOGIN AS ADMIN
+            </button>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="index.html" class="btn small">
+                    <i class="fas fa-arrow-left"></i> Back to Home
+                </a>
+            </div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="adminDashboard" class="hidden">
+            <!-- Sync Status Bar -->
+            <div class="sync-bar">
+                <div>
+                    <span id="syncStatusText">
+                        <i class="fas fa-sync"></i> Connecting...
+                    </span>
+                </div>
+                <div>
+                    <button onclick="refreshData()" class="btn small">
+                        <i class="fas fa-redo"></i> Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <div class="header">
+                <div>
+                    <h3><i class="fas fa-crown"></i> Admin Dashboard</h3>
+                    <p>
+                        Welcome, <span id="adminName">Admin</span>
+                        <span id="adminRoleBadge" class="status-badge">ADMIN</span>
+                        <span id="systemAdminBadge" class="hidden status-badge">SYSTEM ADMIN</span>
+                    </p>
+                </div>
+                <div>
+                    <button onclick="exportToExcel()" class="btn small blue">
+                        <i class="fas fa-file-excel"></i> Export
+                    </button>
+                    <button onclick="showStatsModal()" class="btn small">
+                        <i class="fas fa-chart-bar"></i> Stats
+                    </button>
+                    <button onclick="logout()" class="btn small red">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="card">
+                <h3><i class="fas fa-chart-line"></i> Quick Overview</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <h4 id="totalTasks">0</h4>
+                        <p>Total Tasks</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="pendingTasks">0</h4>
+                        <p>Pending</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="approvedTasks">0</h4>
+                        <p>Approved</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="completedTasks">0</h4>
+                        <p>Completed</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="needsApprovalTasks">0</h4>
+                        <p>Needs Approval</p>
+                    </div>
+                    <div class="stat-card">
+                        <h4 id="urgentTasks">0</h4>
+                        <p>Urgent Tasks</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="openTab(event, 'approvalTab')">
+                    <i class="fas fa-check-circle"></i> Approve Tasks
+                    <span id="approvalBadge" class="badge-count">0</span>
+                </button>
+                <button class="tab-btn" onclick="openTab(event, 'createTaskTab')">
+                    <i class="fas fa-plus-circle"></i> Create Task
+                </button>
+                <button class="tab-btn" onclick="openTab(event, 'assignTaskTab')">
+                    <i class="fas fa-user-tie"></i> Assign Tasks
+                </button>
+                <button class="tab-btn" onclick="openTab(event, 'urgentTaskTab')">
+                    <i class="fas fa-exclamation-triangle"></i> Urgent Task
+                </button>
+                <button class="tab-btn" onclick="openTab(event, 'tasksTab')">
+                    <i class="fas fa-tasks"></i> All Tasks
+                </button>
+            </div>
+
+            <!-- Tab 1: Task Approval -->
+            <div id="approvalTab" class="tab-content active">
+                <div class="card">
+                    <h3><i class="fas fa-check-circle"></i> Pending Approvals (<span id="approvalCount">0</span>)</h3>
+                    <p class="subtitle">Review and approve tasks submitted by team members</p>
+                    
+                    <div class="approval-alert">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Add notes when approving or rejecting tasks</span>
+                    </div>
+                    
+                    <div id="approvalTaskList">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>Loading tasks for approval...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 2: Create Task -->
+            <div id="createTaskTab" class="tab-content">
+                <div class="card">
+                    <h3><i class="fas fa-plus-circle"></i> Create & Assign Task</h3>
+                    <p class="subtitle">Create a new task and assign it to an employee</p>
+                    
+                    <div class="form-group">
+                        <label>Task Description *</label>
+                        <textarea id="adminTaskDescription" placeholder="Describe the task in detail..." rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Zone *</label>
+                        <select id="adminTaskZone" required>
+                            <option value="">Select Zone</option>
+                            <option value="Main Villa">Main Villa</option>
+                            <option value="Main SPA">Main SPA</option>
+                            <option value="Mountain Villa">Mountain Villa</option>
+                            <option value="Entourage">Entourage</option>
+                            <option value="Pool House">Pool House</option>
+                            <option value="Gate 3">Gate 3</option>
+                            <option value="Golf Landscaping">Golf Landscaping</option>
+                            <option value="Areesh">Areesh</option>
+                            <option value="MUD 1">MUD 1</option>
+                            <option value="MUD 2">MUD 2</option>
+                            <option value="MUD 3">MUD 3</option>
+                            <option value="MUD 4">MUD 4</option>
+                            <option value="MUD 5">MUD 5</option>
+                            <option value="MUD 6">MUD 6</option>
+                            <option value="Paddle Court">Paddle Court</option>
+                            <option value="Gaming Building">Gaming Building</option>
+                            <option value="Indian Palace Front">Indian Palace Front</option>
+                            <option value="Indian Palace back">Indian Palace back</option>
+                            <option value="Royal Caravan">Royal Caravan</option>
+                            <option value="Cycle Track">Cycle Track</option>
+                            <option value="POD 1 Indoor">POD 1 Indoor</option>
+                            <option value="POD 1 Out door">POD 1 Outdoor</option>
+                            <option value="Royal Road">Royal Road</option>
+                            <option value="Gate 5">Gate 5</option>
+                            <option value="VIP Hotel">VIP Hotel</option>
+                            <option value="Staff Canteen Z1">Staff Canteen Z1</option>
+                            <option value="Staff Canteen Z2">Staff Canteen Z2</option>
+                            <option value="Staff Canteen Z3">Staff Canteen Z3</option>
+                            <option value="Other">Other Area</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Assign To (Optional)</label>
+                        <select id="adminTaskAssignTo">
+                            <option value="">Select employee (optional)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Due Date (Optional)</label>
+                        <input type="date" id="adminTaskDueDate">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-camera"></i> Add Photo (Optional - Max 2MB)
+                        </label>
+                        <input type="file" id="adminTaskPhoto" accept="image/*">
+                        <div id="adminPhotoPreview" style="margin-top: 10px;"></div>
+                    </div>
+                    
+                    <button onclick="submitAdminTask()" class="btn submit" id="submitAdminTaskBtn">
+                        <i class="fas fa-paper-plane"></i> CREATE & ASSIGN TASK
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 3: Assign Tasks -->
+            <div id="assignTaskTab" class="tab-content">
+                <div class="card">
+                    <div class="tab-header">
+                        <h3><i class="fas fa-user-tie"></i> Assign Tasks</h3>
+                    </div>
+                    
+                    <!-- Assign Existing Task Section -->
+                    <div class="assign-section">
+                        <h4><i class="fas fa-exchange-alt"></i> Assign Existing Task</h4>
+                        
+                        <div class="form-group">
+                            <label>Select Existing Task *</label>
+                            <select id="taskToAssign" required>
+                                <option value="">Select a task</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Assign To *</label>
+                            <select id="assignToEmployee" required>
+                                <option value="">Select employee</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Due Date (Optional)</label>
+                            <input type="date" id="assignmentDueDate">
+                        </div>
+                        
+                        <button onclick="assignSelectedTask()" class="btn blue" id="assignTaskBtn">
+                            <i class="fas fa-user-check"></i> ASSIGN TASK
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tab 4: Urgent Task -->
+            <div id="urgentTaskTab" class="tab-content">
+                <div class="card">
+                    <h3><i class="fas fa-exclamation-triangle"></i> Create Urgent Task</h3>
+                    <p class="subtitle" style="color: #c62828;">For immediate attention tasks</p>
+                    
+                    <div class="urgent-alert">
+                        <i class="fas fa-bell"></i>
+                        <span>Urgent tasks will be highlighted in red and notified to all team members</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Task Description *</label>
+                        <textarea id="urgentTaskDescription" placeholder="Describe the urgent task..." rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Zone *</label>
+                        <select id="urgentTaskZone" required>
+                            <option value="">Select Zone</option>
+                            <option value="Main Villa">Main Villa</option>
+                            <option value="Main SPA">Main SPA</option>
+                            <option value="Mountain Villa">Mountain Villa</option>
+                            <option value="Entourage">Entourage</option>
+                            <option value="Pool House">Pool House</option>
+                            <option value="Gate 3">Gate 3</option>
+                            <option value="Golf Landscaping">Golf Landscaping</option>
+                            <option value="Areesh">Areesh</option>
+                            <option value="MUD 1">MUD 1</option>
+                            <option value="MUD 2">MUD 2</option>
+                            <option value="MUD 3">MUD 3</option>
+                            <option value="MUD 4">MUD 4</option>
+                            <option value="MUD 5">MUD 5</option>
+                            <option value="MUD 6">MUD 6</option>
+                            <option value="Paddle Court">Paddle Court</option>
+                            <option value="Gaming Building">Gaming Building</option>
+                            <option value="Indian Palace Front">Indian Palace Front</option>
+                            <option value="Indian Palace back">Indian Palace back</option>
+                            <option value="Royal Caravan">Royal Caravan</option>
+                            <option value="Cycle Track">Cycle Track</option>
+                            <option value="POD 1 Indoor">POD 1 Indoor</option>
+                            <option value="POD 1 Out door">POD 1 Outdoor</option>
+                            <option value="Royal Road">Royal Road</option>
+                            <option value="Gate 5">Gate 5</option>
+                            <option value="VIP Hotel">VIP Hotel</option>
+                            <option value="Staff Canteen Z1">Staff Canteen Z1</option>
+                            <option value="Staff Canteen Z2">Staff Canteen Z2</option>
+                            <option value="Staff Canteen Z3">Staff Canteen Z3</option>
+                            <option value="Other">Other Area</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Assign To (Optional)</label>
+                        <select id="urgentAssignTo">
+                            <option value="">Select employee (optional)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-camera"></i> Add Photo (Optional - Max 2MB)
+                        </label>
+                        <input type="file" id="urgentTaskPhoto" accept="image/*">
+                        <div id="urgentPhotoPreview" style="margin-top: 10px;"></div>
+                    </div>
+                    
+                    <button onclick="submitUrgentTask()" class="btn red" id="submitUrgentTaskBtn">
+                        <i class="fas fa-bolt"></i> CREATE URGENT TASK
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 5: All Tasks -->
+            <div id="tasksTab" class="tab-content">
+                <div class="card">
+                    <div class="tab-header">
+                        <h3><i class="fas fa-list-alt"></i> All Tasks (<span id="taskCount">0</span>)</h3>
+                        <div>
+                            <select id="filterStatus" onchange="filterTasks()">
+                                <option value="">All Status</option>
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                                <option value="rejected">Rejected</option>
+                            </select>
+                            <input type="text" id="adminSearch" placeholder="Search tasks..." 
+                                   onkeyup="filterTasks()">
+                        </div>
+                    </div>
+                    
+                    <div id="taskList">
+                        <div class="loading">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>Loading tasks...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Modal -->
+    <div id="statsModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-chart-pie"></i> Task Statistics</h3>
+                <button onclick="closeStatsModal()" class="modal-close">&times;</button>
+            </div>
+            <div class="modal-body" id="statsContent">
+                Loading statistics...
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Script -->
+    <script src="script.js"></script>
+    
+    <!-- Admin Page Script -->
+    <script>
+        let adminUserData = null;
+        let adminTasks = {};
+        let currentAdminTab = 'approvalTab';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Admin page loaded");
+            
+            const savedUser = localStorage.getItem('greenfield_user');
+            if (savedUser) {
+                try {
+                    adminUserData = JSON.parse(savedUser);
+                    if (adminUserData.isAdmin) {
+                        showAdminDashboard(adminUserData);
+                        loadAdminTasks();
+                        startAdminUpdateListener();
+                    } else {
+                        window.location.href = 'team.html';
+                    }
+                } catch (e) {
+                    console.error("Error parsing user data:", e);
+                    localStorage.removeItem('greenfield_user');
+                }
+            }
+            
+            setupAdminEventListeners();
+        });
+        
+        function setupAdminEventListeners() {
+            // Enter key in login
+            const passwordInput = document.getElementById('adminPassword');
+            if (passwordInput) {
+                passwordInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        handleAdminLogin();
+                    }
+                });
+            }
+            
+            // Photo preview handlers
+            setupPhotoPreview('adminTaskPhoto', 'adminPhotoPreview');
+            setupPhotoPreview('urgentTaskPhoto', 'urgentPhotoPreview');
+            
+            // Listen for task updates
+            window.addEventListener('taskUpdate', function() {
+                console.log("Task update received");
+                loadAdminTasks();
+                updateAdminDashboard();
+            });
+        }
+        
+        function setupPhotoPreview(inputId, previewId) {
+            const inputElement = document.getElementById(inputId);
+            if (inputElement) {
+                inputElement.addEventListener('change', function(e) {
+                    const file = e.target.files[0];
+                    if (file) {
+                        if (file.size > 2 * 1024 * 1024) {
+                            showNotification("Image too large (max 2MB)", "error");
+                            this.value = '';
+                            return;
+                        }
+                        
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            const previewElement = document.getElementById(previewId);
+                            if (previewElement) {
+                                previewElement.innerHTML = `
+                                    <img src="${e.target.result}" alt="Preview" 
+                                         style="max-width: 200px; border-radius: 8px; border: 2px solid #4caf50;">
+                                `;
+                            }
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        }
+        
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            const icon = input.parentElement.querySelector('i');
+            
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fas fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fas fa-eye';
+            }
+        }
+        
+        async function handleAdminLogin() {
+            const email = document.getElementById('adminEmail').value.trim();
+            const password = document.getElementById('adminPassword').value;
+            
+            const success = await adminLogin(email, password);
+            if (success) {
+                const savedUser = JSON.parse(localStorage.getItem('greenfield_user'));
+                adminUserData = savedUser;
+                showAdminDashboard(savedUser);
+                loadAdminTasks();
+                startAdminUpdateListener();
+            }
+        }
+        
+        function loadAdminTasks() {
+            try {
+                if (typeof getAllTasks === 'function') {
+                    const tasksArray = getAllTasks();
+                    adminTasks = tasksArray.reduce((acc, task) => {
+                        acc[task.id] = task;
+                        return acc;
+                    }, {});
+                } else {
+                    adminTasks = JSON.parse(localStorage.getItem('greenfield_tasks') || '{}');
+                }
+            } catch (error) {
+                console.error("Error loading tasks:", error);
+                adminTasks = {};
+            }
+        }
+        
+        function startAdminUpdateListener() {
+            setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    loadAdminTasks();
+                    updateAdminDashboard();
+                }
+            }, 5000);
+        }
+        
+        function showAdminDashboard(user) {
+            document.getElementById('loginForm').classList.add('hidden');
+            document.getElementById('adminDashboard').classList.remove('hidden');
+            document.getElementById('adminName').textContent = user.name;
+            
+            // Show appropriate role badge
+            const isSystemAdminUser = user.isSystemAdmin || false;
+            if (isSystemAdminUser) {
+                document.getElementById('systemAdminBadge').classList.remove('hidden');
+                document.getElementById('adminRoleBadge').classList.add('hidden');
+            }
+            
+            updateSyncStatus();
+            loadAdminTasks();
+            updateAdminDashboard();
+        }
+        
+        function updateAdminDashboard() {
+            updateStats();
+            renderApprovalTasks();
+            filterTasks();
+            loadEmployeesForAdminTask();
+            loadTasksForAssignment();
+            updateApprovalBadge();
+        }
+        
+        function updateApprovalBadge() {
+            const tasksNeedingApproval = Object.values(adminTasks || {}).filter(task => 
+                task.status === 'pending' && 
+                !task.is_admin_request && 
+                task.needs_approval
+            );
+            
+            const approvalBadge = document.getElementById('approvalBadge');
+            const approvalCountElement = document.getElementById('approvalCount');
+            
+            if (tasksNeedingApproval.length > 0) {
+                if (approvalBadge) {
+                    approvalBadge.textContent = tasksNeedingApproval.length;
+                    approvalBadge.style.display = 'inline-block';
+                }
+                if (approvalCountElement) {
+                    approvalCountElement.textContent = tasksNeedingApproval.length;
+                }
+            } else {
+                if (approvalBadge) {
+                    approvalBadge.style.display = 'none';
+                }
+                if (approvalCountElement) {
+                    approvalCountElement.textContent = '0';
+                }
+            }
+        }
+        
+        function openTab(event, tabId) {
+            currentAdminTab = tabId;
+            
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Show selected tab content
+            const tabContent = document.getElementById(tabId);
+            if (tabContent) {
+                tabContent.classList.add('active');
+            }
+            
+            // Activate clicked tab button
+            if (event && event.target) {
+                const target = event.target.closest('.tab-btn');
+                if (target) {
+                    target.classList.add('active');
+                }
+            }
+            
+            // Load data for the tab
+            switch(tabId) {
+                case 'approvalTab':
+                    renderApprovalTasks();
+                    break;
+                case 'createTaskTab':
+                    loadEmployeesForAdminTask();
+                    break;
+                case 'assignTaskTab':
+                    loadTasksForAssignment();
+                    loadAllEmployeesForAssignment();
+                    break;
+                case 'urgentTaskTab':
+                    loadAllEmployeesForUrgentTask();
+                    break;
+                case 'tasksTab':
+                    filterTasks();
+                    break;
+            }
+        }
+        
+        function loadEmployeesForAdminTask() {
+            const employeeSelect = document.getElementById('adminTaskAssignTo');
+            const urgentSelect = document.getElementById('urgentAssignTo');
+            
+            if (!employeeSelect) return;
+            
+            // Clear existing options
+            employeeSelect.innerHTML = '<option value="">Select employee (optional)</option>';
+            if (urgentSelect) {
+                urgentSelect.innerHTML = '<option value="">Select employee (optional)</option>';
+            }
+            
+            // Get all team members from credentials
+            Object.entries(credentials).forEach(([email, emp]) => {
+                if (emp.role === 'team') {
+                    const option1 = document.createElement('option');
+                    option1.value = email;
+                    option1.textContent = `${emp.name} (${emp.department})`;
+                    employeeSelect.appendChild(option1);
+                    
+                    if (urgentSelect) {
+                        const option2 = document.createElement('option');
+                        option2.value = email;
+                        option2.textContent = `${emp.name} (${emp.department})`;
+                        urgentSelect.appendChild(option2);
+                    }
+                }
+            });
+        }
+        
+        function renderApprovalTasks() {
+            const approvalTaskList = document.getElementById('approvalTaskList');
+            if (!approvalTaskList) return;
+            
+            const tasksNeedingApproval = Object.values(adminTasks || {}).filter(task => 
+                task.status === 'pending' && 
+                !task.is_admin_request && 
+                task.needs_approval
+            );
+            
+            updateApprovalBadge();
+            
+            if (tasksNeedingApproval.length === 0) {
+                approvalTaskList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-check-circle"></i>
+                        <h4>No Tasks Pending Approval</h4>
+                        <p>All team tasks have been reviewed and approved.</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="task-grid">';
+            
+            tasksNeedingApproval.forEach((task) => {
+                const requestedDate = task.requested_at ? 
+                    new Date(task.requested_at).toLocaleDateString('en-US', {
+                        weekday: 'short',
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : 'Date not set';
+                
+                html += `
+                    <div class="task-card needs-approval">
+                        <div class="task-meta">
+                            <div>
+                                <span class="status-badge status-Pending">
+                                    <i class="fas fa-clock"></i> PENDING APPROVAL
+                                </span>
+                                <strong>${task.zone || 'No Zone'}</strong>
+                            </div>
+                            <small>${requestedDate}</small>
+                        </div>
+                        
+                        <p>${task.description || 'No description'}</p>
+                        
+                        <div class="requester-details">
+                            <h5>Requester Details</h5>
+                            <div class="details-grid">
+                                <div>
+                                    <div class="detail-label">Requested By</div>
+                                    <div><i class="fas fa-user"></i> ${task.requested_by_name || task.requested_by}</div>
+                                </div>
+                                <div>
+                                    <div class="detail-label">Department</div>
+                                    <div><i class="fas fa-briefcase"></i> ${task.department || 'Not specified'}</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        ${task.photoBase64 ? `
+                            <div class="task-photo">
+                                <p><i class="fas fa-camera"></i> Photo attached</p>
+                                <img src="${task.photoBase64}" alt="Task photo" 
+                                     onclick="openPhotoModal('${task.photoBase64.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">
+                            </div>
+                        ` : ''}
+                        
+                        <div class="task-actions">
+                            <button class="btn submit" onclick="approveTaskWithNote('${task.id}')">
+                                <i class="fas fa-check"></i> APPROVE WITH NOTE
+                            </button>
+                            <button class="btn red" onclick="rejectTaskWithReason('${task.id}')">
+                                <i class="fas fa-times"></i> REJECT
+                            </button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            approvalTaskList.innerHTML = html;
+        }
+        
+        async function approveTaskWithNote(taskId) {
+            const note = prompt("Add an approval note (optional):", "");
+            if (note === null) return;
+            
+            const success = await approveTask(taskId, note);
+            if (success) {
+                renderApprovalTasks();
+                updateStats();
+                filterTasks();
+            }
+        }
+        
+        async function rejectTaskWithReason(taskId) {
+            const reason = prompt("Please provide a reason for rejection:", "");
+            if (reason === null) return;
+            
+            const success = await rejectTask(taskId, reason);
+            if (success) {
+                renderApprovalTasks();
+                updateStats();
+                filterTasks();
+            }
+        }
+        
+        async function submitAdminTask() {
+            const description = document.getElementById('adminTaskDescription').value.trim();
+            const zone = document.getElementById('adminTaskZone').value;
+            const employeeEmail = document.getElementById('adminTaskAssignTo').value || null;
+            const dueDate = document.getElementById('adminTaskDueDate').value || null;
+            const photoFile = document.getElementById('adminTaskPhoto').files[0] || null;
+            
+            if (!description || !zone || zone === "") {
+                showNotification("Please fill all required fields", "error");
+                return;
+            }
+            
+            if (employeeEmail && !validateEmail(employeeEmail)) {
+                showNotification("Please enter a valid email address", "error");
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitAdminTaskBtn');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> CREATING...';
+            
+            try {
+                const success = await createAdminTask(description, zone, photoFile, employeeEmail);
+                
+                if (success) {
+                    // Clear form
+                    document.getElementById('adminTaskDescription').value = '';
+                    document.getElementById('adminTaskZone').selectedIndex = 0;
+                    document.getElementById('adminTaskAssignTo').selectedIndex = 0;
+                    document.getElementById('adminTaskDueDate').value = '';
+                    document.getElementById('adminTaskPhoto').value = '';
+                    document.getElementById('adminPhotoPreview').innerHTML = '';
+                    
+                    showNotification("Admin task created successfully!" + (employeeEmail ? " Assigned to employee." : ""), "success");
+                    
+                    updateAdminDashboard();
+                }
+            } catch (error) {
+                console.error("Error creating admin task:", error);
+                showNotification("Error: " + error.message, "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+        
+        function loadTasksForAssignment() {
+            const taskSelect = document.getElementById('taskToAssign');
+            if (!taskSelect) return;
+            
+            taskSelect.innerHTML = '<option value="">Select a task</option>';
+            
+            const unassignedTasks = Object.values(adminTasks || {}).filter(task => 
+                task.status === 'approved' && !task.assigned_to
+            );
+            
+            unassignedTasks.forEach((task) => {
+                const option = document.createElement('option');
+                option.value = task.id;
+                const desc = task.description ? 
+                    (task.description.length > 50 ? task.description.substring(0, 50) + '...' : task.description) 
+                    : 'No description';
+                option.textContent = `${task.zone || 'No Zone'}: ${desc}`;
+                taskSelect.appendChild(option);
+            });
+        }
+        
+        function loadAllEmployeesForAssignment() {
+            const employeeSelect = document.getElementById('assignToEmployee');
+            const urgentSelect = document.getElementById('urgentAssignTo');
+            
+            if (!employeeSelect) return;
+            
+            employeeSelect.innerHTML = '<option value="">Select employee</option>';
+            if (urgentSelect) {
+                urgentSelect.innerHTML = '<option value="">Select employee (optional)</option>';
+            }
+            
+            Object.entries(credentials).forEach(([email, emp]) => {
+                if (emp.role === 'team') {
+                    const option1 = document.createElement('option');
+                    option1.value = email;
+                    option1.textContent = `${emp.name} (${emp.department})`;
+                    employeeSelect.appendChild(option1);
+                    
+                    if (urgentSelect) {
+                        const option2 = document.createElement('option');
+                        option2.value = email;
+                        option2.textContent = `${emp.name} (${emp.department})`;
+                        urgentSelect.appendChild(option2);
+                    }
+                }
+            });
+        }
+        
+        function loadAllEmployeesForUrgentTask() {
+            loadAllEmployeesForAssignment();
+        }
+        
+        async function assignSelectedTask() {
+            const taskId = document.getElementById('taskToAssign').value;
+            const employeeEmail = document.getElementById('assignToEmployee').value;
+            const dueDate = document.getElementById('assignmentDueDate').value;
+            
+            if (!taskId || !employeeEmail) {
+                showNotification("Please select a task and employee", "error");
+                return;
+            }
+            
+            if (!validateEmail(employeeEmail)) {
+                showNotification("Please enter a valid email address", "error");
+                return;
+            }
+            
+            const assignBtn = document.getElementById('assignTaskBtn');
+            const originalText = assignBtn.innerHTML;
+            
+            assignBtn.disabled = true;
+            assignBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ASSIGNING...';
+            
+            try {
+                const success = await assignTask(taskId, employeeEmail, dueDate);
+                if (success) {
+                    document.getElementById('taskToAssign').selectedIndex = 0;
+                    document.getElementById('assignToEmployee').selectedIndex = 0;
+                    document.getElementById('assignmentDueDate').value = '';
+                    
+                    showNotification("Task assigned successfully!", "success");
+                    
+                    loadTasksForAssignment();
+                    updateAdminDashboard();
+                }
+            } catch (error) {
+                console.error("Error assigning task:", error);
+                showNotification("Error: " + error.message, "error");
+            } finally {
+                assignBtn.disabled = false;
+                assignBtn.innerHTML = originalText;
+            }
+        }
+        
+        async function submitUrgentTask() {
+            const description = document.getElementById('urgentTaskDescription').value.trim();
+            const zone = document.getElementById('urgentTaskZone').value;
+            const employeeEmail = document.getElementById('urgentAssignTo').value || null;
+            const photoFile = document.getElementById('urgentTaskPhoto').files[0] || null;
+            
+            if (!description || !zone || zone === "") {
+                showNotification("Please fill all required fields", "error");
+                return;
+            }
+            
+            if (employeeEmail && !validateEmail(employeeEmail)) {
+                showNotification("Please enter a valid email address", "error");
+                return;
+            }
+            
+            const submitBtn = document.getElementById('submitUrgentTaskBtn');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> CREATING...';
+            
+            try {
+                const success = await createUrgentTask(description, zone, photoFile, employeeEmail);
+                
+                if (success) {
+                    document.getElementById('urgentTaskDescription').value = '';
+                    document.getElementById('urgentTaskZone').selectedIndex = 0;
+                    document.getElementById('urgentAssignTo').selectedIndex = 0;
+                    document.getElementById('urgentTaskPhoto').value = '';
+                    document.getElementById('urgentPhotoPreview').innerHTML = '';
+                    
+                    showNotification("Urgent task created successfully!" + (employeeEmail ? " Assigned to employee." : ""), "success");
+                    
+                    updateAdminDashboard();
+                }
+            } catch (error) {
+                console.error("Error creating urgent task:", error);
+                showNotification("Error: " + error.message, "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        }
+        
+        function filterTasks() {
+            const taskList = document.getElementById('taskList');
+            if (!taskList) return;
+            
+            const searchTerm = document.getElementById('adminSearch')?.value.toLowerCase() || '';
+            const statusFilter = document.getElementById('filterStatus')?.value || '';
+            
+            let filteredTasks = Object.values(adminTasks || {});
+            
+            if (searchTerm) {
+                filteredTasks = filteredTasks.filter(task => {
+                    return (
+                        (task.description && task.description.toLowerCase().includes(searchTerm)) ||
+                        (task.zone && task.zone.toLowerCase().includes(searchTerm)) ||
+                        (task.requested_by && task.requested_by.toLowerCase().includes(searchTerm)) ||
+                        (task.assigned_to && task.assigned_to.toLowerCase().includes(searchTerm)) ||
+                        (task.requested_by_name && task.requested_by_name.toLowerCase().includes(searchTerm)) ||
+                        (task.status && task.status.toLowerCase().includes(searchTerm))
+                    );
+                });
+            }
+            
+            if (statusFilter) {
+                filteredTasks = filteredTasks.filter(task => {
+                    return task.status === statusFilter;
+                });
+            }
+            
+            filteredTasks.sort((a, b) => {
+                const dateA = a.requested_at ? new Date(a.requested_at).getTime() : 0;
+                const dateB = b.requested_at ? new Date(b.requested_at).getTime() : 0;
+                return dateB - dateA;
+            });
+            
+            const taskCountElement = document.getElementById('taskCount');
+            if (taskCountElement) {
+                taskCountElement.textContent = filteredTasks.length;
+            }
+            
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-clipboard-list"></i>
+                        <h4>No tasks found</h4>
+                        <p>${searchTerm ? 'Try a different search term' : 'Create your first task!'}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '<div class="task-grid">';
+            
+            filteredTasks.forEach((task) => {
+                const status = task.status || 'pending';
+                const taskDate = task.requested_at ? 
+                    new Date(task.requested_at).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }) : 'Date not set';
+                
+                const canDelete = adminUserData?.isSystemAdmin || adminUserData?.email === 'chhabi@landscape.com';
+                
+                html += `
+                    <div class="task-card ${task.is_urgent ? 'urgent' : ''} ${task.is_admin_request ? 'admin-request' : ''}">
+                        <div class="task-meta">
+                            <div>
+                                <span class="status-badge status-${status.charAt(0).toUpperCase() + status.slice(1)}">
+                                    <i class="fas fa-${getStatusIcon(status)}"></i> ${status.toUpperCase()}
+                                </span>
+                                ${task.is_urgent ? '<span class="priority-badge priority-urgent"><i class="fas fa-exclamation-triangle"></i> URGENT</span>' : ''}
+                                ${task.is_admin_request ? '<span class="admin-badge"><i class="fas fa-user-shield"></i> ADMIN</span>' : ''}
+                                <strong>${task.zone || 'No Zone'}</strong>
+                            </div>
+                            <small>${taskDate}</small>
+                        </div>
+                        
+                        <p>${task.description || 'No description'}</p>
+                        
+                        <div class="task-details">
+                            <div><i class="fas fa-user"></i> <strong>By:</strong> ${task.requested_by_name || task.requested_by}</div>
+                            ${task.assigned_to ? `<div><i class="fas fa-user-check"></i> <strong>Assigned to:</strong> ${task.assigned_to_name || task.assigned_to}</div>` : ''}
+                            ${task.approved_by ? `<div><i class="fas fa-check-circle"></i> <strong>Approved by:</strong> ${task.approved_by_name || task.approved_by}</div>` : ''}
+                            ${task.completed_by ? `<div><i class="fas fa-flag-checkered"></i> <strong>Completed by:</strong> ${task.completed_by_name || task.completed_by}</div>` : ''}
+                        </div>
+                        
+                        ${task.photoBase64 ? `
+                            <div class="task-photo">
+                                <img src="${task.photoBase64}" alt="Task photo" 
+                                     onclick="openPhotoModal('${task.photoBase64.replace(/'/g, "\\'").replace(/"/g, '\\"')}')">
+                            </div>
+                        ` : ''}
+                        
+                        <div class="task-actions">
+                            ${status === 'pending' && task.needs_approval && !task.is_admin_request ? `
+                                <button class="btn small submit" onclick="approveTaskWithNote('${task.id}')">
+                                    <i class="fas fa-check"></i> Approve
+                                </button>
+                                <button class="btn small red" onclick="rejectTaskWithReason('${task.id}')">
+                                    <i class="fas fa-times"></i> Reject
+                                </button>
+                            ` : ''}
+                            
+                            ${status === 'approved' && !task.assigned_to ? `
+                                <button class="btn small submit" onclick="assignTaskToDropdown('${task.id}')">
+                                    <i class="fas fa-user-check"></i> Assign
+                                </button>
+                            ` : ''}
+                            
+                            ${status === 'approved' && task.assigned_to ? `
+                                <button class="btn small" onclick="markTaskComplete('${task.id}')">
+                                    <i class="fas fa-check-circle"></i> Complete
+                                </button>
+                            ` : ''}
+                            
+                            ${canDelete ? `
+                                <button class="btn small red" onclick="deleteTask('${task.id}')">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            taskList.innerHTML = html;
+        }
+        
+        function assignTaskToDropdown(taskId) {
+            document.getElementById('taskToAssign').value = taskId;
+            openTab(null, 'assignTaskTab');
+        }
+        
+        function openPhotoModal(photoBase64) {
+            const modal = document.createElement('div');
+            modal.className = 'photo-modal';
+            modal.innerHTML = `
+                <div class="photo-modal-content">
+                    <img src="${photoBase64}" alt="Full size">
+                    <button onclick="this.parentElement.parentElement.remove()" class="modal-close">×</button>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            modal.addEventListener('click', function(e) {
+                if (e.target === modal) {
+                    modal.remove();
+                }
+            });
+        }
+        
+        function exportToExcel() {
+            if (!adminUserData?.isAdmin) {
+                showNotification("Only admins can export data", "error");
+                return;
+            }
+            
+            try {
+                const tasksArray = Object.values(adminTasks || {}).map(task => ({
+                    'Task ID': task.id,
+                    'Description': task.description,
+                    'Zone': task.zone,
+                    'Status': task.status,
+                    'Requested By': task.requested_by_name || task.requested_by,
+                    'Requested Date': task.requested_at ? new Date(task.requested_at).toLocaleString() : '',
+                    'Approved By': task.approved_by || '',
+                    'Approved Date': task.approved_at ? new Date(task.approved_at).toLocaleString() : '',
+                    'Completed Date': task.completed_at ? new Date(task.completed_at).toLocaleString() : '',
+                    'Priority': task.priority || 'normal',
+                    'Is Urgent': task.is_urgent ? 'Yes' : 'No',
+                    'Needs Approval': task.needs_approval ? 'Yes' : 'No',
+                    'Department': task.department || '',
+                    'Assigned To': task.assigned_to || ''
+                }));
+                
+                if (tasksArray.length === 0) {
+                    showNotification("No tasks to export", "info");
+                    return;
+                }
+                
+                // Create CSV content
+                const headers = Object.keys(tasksArray[0]);
+                const csvContent = [
+                    headers.join(','),
+                    ...tasksArray.map(row => headers.map(header => JSON.stringify(row[header] || '')).join(','))
+                ].join('\n');
+                
+                // Create download link
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `Greenfield_Tasks_${new Date().toISOString().split('T')[0]}.csv`);
+                link.style.visibility = 'hidden';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showNotification("Exported to CSV successfully!", "success");
+            } catch (error) {
+                console.error("Export error:", error);
+                showNotification("Failed to export: " + error.message, "error");
+            }
+        }
+        
+        function showStatsModal() {
+            const taskArray = Object.values(adminTasks || {});
+            const total = taskArray.length;
+            const pending = taskArray.filter(t => t.status === 'pending').length;
+            const approved = taskArray.filter(t => t.status === 'approved').length;
+            const completed = taskArray.filter(t => t.status === 'completed').length;
+            const urgent = taskArray.filter(t => t.is_urgent).length;
+            
+            const statsHTML = `
+                <div class="stats-modal-grid">
+                    <div class="stats-header">
+                        <h3>System Statistics</h3>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Total Tasks: ${total}</h4>
+                        <p>All system tasks</p>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Team Members: ${Object.values(credentials).filter(emp => emp.role === 'team').length}</h4>
+                        <p>Active team members</p>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Pending: ${pending}</h4>
+                        <p>${total ? ((pending/total)*100).toFixed(1) : 0}% of total</p>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Approved: ${approved}</h4>
+                        <p>${total ? ((approved/total)*100).toFixed(1) : 0}% of total</p>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Completed: ${completed}</h4>
+                        <p>${total ? ((completed/total)*100).toFixed(1) : 0}% of total</p>
+                    </div>
+                    
+                    <div class="stat-item">
+                        <h4>Urgent: ${urgent}</h4>
+                        <p>Priority tasks</p>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <h4><i class="fas fa-chart-pie"></i> Task Distribution</h4>
+                        <div class="chart-bar">
+                            <div class="chart-segment" style="width: ${total ? ((completed/total)*100) : 0}%; background: #4caf50;"></div>
+                            <div class="chart-segment" style="width: ${total ? ((approved/total)*100) : 0}%; background: #2e7d32;"></div>
+                            <div class="chart-segment" style="width: ${total ? ((pending/total)*100) : 0}%; background: #ff9800;"></div>
+                        </div>
+                        <div class="chart-legend">
+                            <span style="color: #4caf50;">■ Completed</span> | 
+                            <span style="color: #2e7d32;">■ Approved</span> | 
+                            <span style="color: #ff9800;">■ Pending</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('statsContent').innerHTML = statsHTML;
+            document.getElementById('statsModal').classList.remove('hidden');
+        }
+        
+        function closeStatsModal() {
+            document.getElementById('statsModal').classList.add('hidden');
+        }
+        
+        // CSS for admin page
+        const style = document.createElement('style');
+        style.textContent = `
+            .sync-bar {
+                margin-bottom: 20px;
+                padding: 10px 15px;
+                background: #f1f8e9;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            
+            .stats-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 15px;
+                margin-top: 20px;
+            }
+            
+            .stat-card {
+                text-align: center;
+                padding: 15px;
+                background: #f1f8e9;
+                border-radius: 10px;
+            }
+            
+            .stat-card h4 {
+                color: #1b5e20;
+                margin-bottom: 5px;
+            }
+            
+            .badge-count {
+                background: #c62828;
+                color: white;
+                border-radius: 50%;
+                padding: 2px 6px;
+                font-size: 12px;
+                margin-left: 5px;
+                display: none;
+            }
+            
+            .tab-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            
+            .tab-header select, .tab-header input {
+                width: auto;
+                min-width: 150px;
+            }
+            
+            .assign-section {
+                padding: 20px;
+                background: #f5f9ff;
+                border-radius: 10px;
+                border: 2px solid #1565c0;
+            }
+            
+            .assign-section h4 {
+                color: #1565c0;
+                margin-bottom: 15px;
+            }
+            
+            .requester-details {
+                margin: 15px 0;
+                padding: 15px;
+                background: #f5f5f5;
+                border-radius: 8px;
+            }
+            
+            .requester-details h5 {
+                color: #666;
+                margin-bottom: 10px;
+            }
+            
+            .details-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 10px;
+            }
+            
+            .detail-label {
+                font-size: 0.85rem;
+                color: #888;
+            }
+            
+            .task-grid {
+                display: grid;
+                gap: 15px;
+            }
+            
+            .task-details {
+                font-size: 14px;
+                color: #666;
+                margin: 10px 0;
+            }
+            
+            .task-details div {
+                margin: 5px 0;
+            }
+            
+            .task-photo img {
+                width: 150px;
+                height: 150px;
+                object-fit: cover;
+                border-radius: 8px;
+                border: 1px solid #ddd;
+                cursor: pointer;
+            }
+            
+            .admin-badge {
+                padding: 3px 8px;
+                background: #1b5e20;
+                color: white;
+                border-radius: 10px;
+                font-size: 11px;
+                margin-left: 5px;
+            }
+            
+            .empty-state {
+                text-align: center;
+                padding: 40px;
+                color: #666;
+            }
+            
+            .empty-state i {
+                font-size: 3rem;
+                color: #4caf50;
+                margin-bottom: 15px;
+            }
+            
+            .photo-modal {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.9);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 10000;
+            }
+            
+            .photo-modal-content {
+                position: relative;
+                max-width: 90%;
+                max-height: 90%;
+            }
+            
+            .photo-modal-content img {
+                max-width: 100%;
+                max-height: 90vh;
+                border-radius: 10px;
+            }
+            
+            .stats-modal-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+            
+            .stats-header {
+                grid-column: span 2;
+                text-align: center;
+                padding: 20px;
+                background: #f8fff8;
+                border-radius: 10px;
+            }
+            
+            .stat-item {
+                padding: 15px;
+                border-radius: 10px;
+            }
+            
+            .chart-container {
+                padding: 15px;
+                background: #fff8e1;
+                border-radius: 10px;
+                grid-column: span 2;
+            }
+            
+            .chart-bar {
+                height: 20px;
+                background: #e0e0e0;
+                border-radius: 10px;
+                margin: 10px 0;
+                overflow: hidden;
+                display: flex;
+            }
+            
+            .chart-segment {
+                height: 100%;
+                float: left;
+            }
+            
+            .chart-legend {
+                font-size: 12px;
+                color: #666;
+            }
+            
+            @media (max-width: 768px) {
+                .tab-header {
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+                
+                .tab-header select, .tab-header input {
+                    width: 100%;
+                }
+                
+                .stats-modal-grid {
+                    grid-template-columns: 1fr;
+                }
+                
+                .stats-header, .chart-container {
+                    grid-column: span 1;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Make functions available globally
+        window.handleAdminLogin = handleAdminLogin;
+        window.togglePassword = togglePassword;
+        window.openTab = openTab;
+        window.showStatsModal = showStatsModal;
+        window.closeStatsModal = closeStatsModal;
+        window.filterTasks = filterTasks;
+        window.renderApprovalTasks = renderApprovalTasks;
+        window.approveTaskWithNote = approveTaskWithNote;
+        window.rejectTaskWithReason = rejectTaskWithReason;
+        window.submitAdminTask = submitAdminTask;
+        window.submitUrgentTask = submitUrgentTask;
+        window.assignSelectedTask = assignSelectedTask;
+        window.assignTaskToDropdown = assignTaskToDropdown;
+        window.openPhotoModal = openPhotoModal;
+        window.exportToExcel = exportToExcel;
+        window.updateAdminDashboard = updateAdminDashboard;
+    </script>
+</body>
+</html>
